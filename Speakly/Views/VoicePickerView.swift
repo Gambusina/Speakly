@@ -10,10 +10,19 @@ struct VoicePickerView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("rateMultiplier") private var rateMultiplier = 1.0
 
-    @State private var searchText = ""
+    @State private var searchText = VoicePickerView.initialSearchText
     @State private var previewer = VoicePreviewer()
 
     private static let automaticPreviewID = "__automatic__"
+
+    /// Screenshot helper: `simctl launch ... -demoSearch "es"` pre-fills the search.
+    private static var initialSearchText: String {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "demoSearch") ?? ""
+        #else
+        ""
+        #endif
+    }
 
     private var autoVoice: AVSpeechSynthesisVoice? { library.automaticVoice }
     private var trimmedSearch: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -24,6 +33,7 @@ struct VoicePickerView: View {
         return library.groups.compactMap { group in
             let matches = group.voices.filter {
                 $0.name.localizedCaseInsensitiveContains(trimmedSearch) ||
+                $0.language.localizedCaseInsensitiveContains(trimmedSearch) ||
                 group.title.localizedCaseInsensitiveContains(trimmedSearch)
             }
             guard !matches.isEmpty else { return nil }
@@ -87,8 +97,12 @@ struct VoicePickerView: View {
             }
 
             if isSearching && filteredGroups.isEmpty {
-                ContentUnavailableView.search(text: trimmedSearch)
-                    .listRowBackground(Color.clear)
+                ContentUnavailableView {
+                    Label("No Voices Found", systemImage: "magnifyingglass")
+                } description: {
+                    Text("No installed voices match “\(trimmedSearch)”. You can download more in Settings › Accessibility › Spoken Content › Voices.")
+                }
+                .listRowBackground(Color.clear)
             } else {
                 ForEach(filteredGroups) { group in
                     Section(group.title) {
