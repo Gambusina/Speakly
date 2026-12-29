@@ -23,6 +23,10 @@ struct ContentView: View {
         if let demo = UserDefaults.standard.string(forKey: "demoText") {
             _text = State(initialValue: demo)
         }
+        // Screenshots of the typing state: `simctl launch ... -demoEditing YES`.
+        if UserDefaults.standard.bool(forKey: "demoEditing") {
+            _isEditing = State(initialValue: true)
+        }
     }
     #endif
 
@@ -100,21 +104,20 @@ struct ContentView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if !isEditing {
-                    PlaybackBar(
-                        status: speech.status,
-                        progress: speech.progress,
-                        canPlay: !trimmedText.isEmpty,
-                        onPlayPause: handlePlayPause,
-                        onStop: { speech.stop() },
-                        onReplay: { startSpeaking() }
-                    )
-                    .frame(maxWidth: 620)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 4)
-                    .padding(.bottom, 6)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+                // Always visible, including while typing, so playback controls
+                // never disappear behind the keyboard.
+                PlaybackBar(
+                    status: speech.status,
+                    progress: speech.progress,
+                    canPlay: !trimmedText.isEmpty,
+                    onPlayPause: handlePlayPause,
+                    onStop: { speech.stop() },
+                    onReplay: { startSpeaking() }
+                )
+                .frame(maxWidth: 620)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 6)
             }
             .animation(.snappy(duration: 0.28), value: isEditing)
             .sheet(isPresented: $showVoicePicker) {
